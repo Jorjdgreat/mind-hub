@@ -1,0 +1,8 @@
+{
+  "appId": "com.jorjdgreat.mindhub",
+  "appName": "Mind Hub",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
