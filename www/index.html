@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mind Hub — 2D Strategy & Logic</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #131b2b;
+      --surface-2: #1b263b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --light-sq: #e2e8f0;
+      --dark-sq: #475569;
+      --border: rgba(255,255,255,0.08);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+    .badge {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: var(--text);
+      background: var(--surface-2);
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--accent); color: #061018; }
+    .btn-success { background: var(--accent-2); color: #05160b; }
+    .btn-warn { background: var(--warn); color: #1a1002; }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); }
+
+    main {
+      flex: 1;
+      padding: 14px 16px 76px;
+      max-width: 560px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .game-tile {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 14px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .game-tile:hover { border-color: var(--accent); }
+    .game-icon { font-size: 1.6rem; margin-bottom: 6px; }
+    .game-title { font-weight: 700; font-size: 1rem; }
+    .game-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    select {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+    }
+
+    .board-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 12px 0;
+    }
+    .board-8 {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid var(--surface-2);
+    }
+    .sq {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.3rem, 6.2vw, 2rem);
+      cursor: pointer;
+      position: relative;
+    }
+    .sq.light { background: var(--light-sq); color: #0f172a; }
+    .sq.dark { background: var(--dark-sq); color: #f8fafc; }
+    .sq.selected { outline: 3px solid var(--accent); z-index: 2; }
+    .sq.hint::after {
+      content: "";
+      width: 34%;
+      height: 34%;
+      border-radius: 50%;
+      background: rgba(34, 197, 94, 0.75);
+    }
+    .disc-black {
+      width: 72%; height: 72%; border-radius: 50%;
+      background: #0f172a; border: 2px solid #94a3b8;
+    }
+    .disc-white {
+      width: 72%; height: 72%; border-radius: 50%;
+      background: #f8fafc; border: 2px solid #cbd5e1;
+    }
+    .board-c4 {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      background: #1d4ed8;
+      padding: 8px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 7 / 6;
+    }
+    .c4-cell {
+      background: var(--bg);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .c4-p1 { background: #ef4444; width: 100%; height: 100%; border-radius: 50%; }
+    .c4-p2 { background: #facc15; width: 100%; height: 100%; border-radius: 50%; }
+
+    .lb-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .lb-row:last-child { border-bottom: none; }
+
+    .banner-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #1e293b;
+      border-top: 1px solid rgba(255,255,255,0.14);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      z-index: 30;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      max-width: 380px;
+      width: 100%;
+    }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>🧠 Mind Hub</span>
+      <span class="badge" id="ratingBadge">ELO 1000</span>
+    </div>
+    <div class="row">
+      <button class="btn btn-ghost" id="lbBtn" onclick="openLeaderboard()">🏆 Rank</button>
+      <button class="btn btn-warn" id="removeAdsBtn" onclick="openRemoveAdsModal()">No Ads $2.99</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- HUB VIEW -->
+    <section id="hubView">
+      <div class="card">
+        <div class="row">
+          <div>
+            <div style="font-weight:700; font-size:1rem;">Single-Player vs AI</div>
+            <div class="muted">Adjust AI strength and climb the live ladder</div>
+          </div>
+          <select id="difficultySelect" onchange="state.difficulty = this.value">
+            <option value="easy">AI: Casual</option>
+            <option value="medium" selected>AI: Challenger</option>
+            <option value="hard">AI: Master</option>
+          </select>
+        </div>
+        <div class="game-grid">
+          <button class="game-tile" onclick="startGame('chess')">
+            <div class="game-icon">♟️</div>
+            <div class="game-title">Chess</div>
+            <div class="game-sub">Tactical board vs AI</div>
+          </button>
+          <button class="game-tile" onclick="startGame('checkers')">
+            <div class="game-icon">⭕</div>
+            <div class="game-title">Checkers</div>
+            <div class="game-sub">Jumps & kings vs AI</div>
+          </button>
+          <button class="game-tile" onclick="startGame('reversi')">
+            <div class="game-icon">⚫</div>
+            <div class="game-title">Reversi</div>
+            <div class="game-sub">Flip discs & control corners</div>
+          </button>
+          <button class="game-tile" onclick="startGame('connect4')">
+            <div class="game-icon">🔴</div>
+            <div class="game-title">Connect 4</div>
+            <div class="game-sub">Four in a row vs AI</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div>
+            <div style="font-weight:700;">Live Player Ladder</div>
+            <div class="muted" id="ladderSummary">Updates automatically as players join & play</div>
+          </div>
+          <button class="btn" onclick="openLeaderboard()">View All</button>
+        </div>
+        <div id="hubMiniLadder" style="margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <!-- GAMEPLAY VIEW -->
+    <section id="gameView" class="hidden">
+      <div class="card">
+        <div class="row">
+          <button class="btn btn-ghost" onclick="returnToHub()">← Hub</button>
+          <strong id="activeGameTitle">Chess</strong>
+          <span class="badge" id="aiDiffTag">Challenger</span>
+        </div>
+        <div id="statusText" style="margin-top:10px; font-weight:600; color:var(--accent);">Your turn</div>
+        <div class="board-wrap" id="boardContainer"></div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn" onclick="triggerRewardedHint()">🎬 Rewarded Hint</button>
+          <button class="btn btn-primary" onclick="restartCurrentGame()">New Match</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BANNER AD BAR (Hidden once $2.99 Remove Ads is purchased) -->
+  <div class="banner-bar" id="bannerAdBar">
+    <span>📢 <strong>AdMob Banner</strong> • Mind Hub Free Tier</span>
+    <button class="btn btn-warn" style="padding:5px 9px; font-size:0.75rem;" onclick="openRemoveAdsModal()">Remove ($2.99)</button>
+  </div>
+
+  <!-- LEADERBOARD MODAL -->
+  <div class="modal-backdrop" id="lbModal">
+    <div class="modal-box">
+      <div class="row" style="margin-bottom:10px;">
+        <strong>🏆 Live Global Rankings</strong>
+        <button class="btn btn-ghost" onclick="closeModal('lbModal')">✕</button>
+      </div>
+      <div class="muted" style="margin-bottom:10px;">
+        Your rating updates dynamically with wins/losses and scales as real players register.
+      </div>
+      <div style="margin-bottom:10px;" class="row">
+        <input id="playerNameInput" placeholder="Your display name" style="flex:1; padding:8px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--text);" />
+        <button class="btn btn-primary" onclick="savePlayerName()">Save</button>
+      </div>
+      <div id="fullLeaderboardList"></div>
+    </div>
+    </div>
+
+  <!-- REMOVE ADS ($2.99) MODAL -->
+  <div class="modal-backdrop" id="iapModal">
+    <div class="modal-box">
+      <div class="row" style="margin-bottom:8px;">
+        <strong>🚫 Remove All Banner & Interstitial Ads</strong>
+        <button class="btn btn-ghost" onclick="closeModal('iapModal')">✕</button>
+      </div>
+      <p class="muted">One-time purchase ($2.99) via Google Play Billing. Permanently removes forced ads on your account.</p>
+      <div class="row" style="margin-top:14px;">
+        <button class="btn btn-ghost" onclick="closeModal('iapModal')">Maybe Later</button>
+        <button class="btn btn-success" onclick="purchaseRemoveAds()">Buy for $2.99</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERSTITIAL / REWARDED AD OVERLAY -->
+  <div class="modal-backdrop" id="adModal">
+    <div class="modal-box" style="text-align:center;">
+      <div class="badge" id="adTypeLabel" style="margin-bottom:8px;">INTERSTITIAL AD</div>
+      <h3 id="adHeadline" style="margin:6px 0;">Sponsored Strategy Break</h3>
+      <p class="muted" id="adTimerText">Ad preview in progress...</p>
+      <button class="btn btn-primary" id="closeAdBtn" disabled onclick="finishAdOverlay()">Please wait (3s)</button>
+    </div>
+  </div>
+
+  <script>
+    // --- NATIVE BRIDGE HOOKS (Capacitor AdMob + Google Play Billing + Optional Online Backend) ---
+    // Plug in a Firebase / Supabase / REST endpoint URL below to sync players across devices in real time.
+    const LIVE_LEADERBOARD_API_URL = ""; // e.g., "https://your-leaderboard-endpoint.example.com/scores"
+
+    const state = {
+      playerId: localStorage.getItem("mh_player_id") || ("u_" + Math.random().toString(36).slice(2, 9)),
+      playerName: localStorage.getItem("mh_player_name") || "Player_" + Math.floor(100 + Math.random() * 900),
+      rating: parseInt(localStorage.getItem("mh_rating") || "1000", 10),
+      isAdFree: localStorage.getItem("mh_ad_free") === "1",
+      difficulty: "medium",
+      currentGame: null,
+      matchesSinceInterstitial: 0,
+      hintSq: null,
+      pendingRewardCallback: null,
+      leaderboardEntries: []
+    };
+    localStorage.setItem("mh_player_id", state.playerId);
+
+    // --- DYNAMIC RANKING ENGINE (No fake static inflation; scales with real players) ---
+    async function syncLeaderboard() {
+      const localEntry = {
+        id: state.playerId,
+        name: state.playerName,
+        rating: state.rating,
+        isYou: true
+      };
+
+      let entries = [localEntry];
+
+      if (LIVE_LEADERBOARD_API_URL) {
+        try {
+          const res = await fetch(LIVE_LEADERBOARD_API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: state.playerId, name: state.playerName, rating: state.rating })
+          });
+          if (res.ok) {
+            const remoteList = await res.json();
+            if (Array.isArray(remoteList) && remoteList.length > 0) {
+              entries = remoteList.map(item => ({
+                id: item.id,
+                name: item.name || "Player",
+                rating: Number(item.rating) || 1000,
+                isYou: item.id === state.playerId
+              }));
+              if (!entries.some(e => e.isYou)) entries.push(localEntry);
+            }
+          }
+        } catch (_) {
+          // Offline fallback: displays active local profile cleanly
+        }
+      }
+
+      entries.sort((a, b) => b.rating - a.rating);
+      state.leaderboardEntries = entries;
+      renderRankUI();
+    }
+
+    function renderRankUI() {
+      document.getElementById("ratingBadge").textContent = `ELO ${state.rating}`;
+      const count = state.leaderboardEntries.length;
+      const myRank = state.leaderboardEntries.findIndex(e => e.isYou) + 1;
+      document.getElementById("ladderSummary").textContent =
+        `Your Rank: #${myRank || 1} of ${count} active ${count === 1 ? "player" : "players"}`;
+
+      const top3 = state.leaderboardEntries.slice(0, 3);
+      document.getElementById("hubMiniLadder").innerHTML = top3.map((e, idx) => `
+        <div class="lb-row">
+          <span><strong>#${idx + 1}</strong> ${escapeHtml(e.name)} ${e.isYou ? "(You)" : ""}</span>
+          <span style="color:var(--accent); font-weight:700;">${e.rating}</span>
+        </div>
+      `).join("");
+
+      document.getElementById("fullLeaderboardList").innerHTML = state.leaderboardEntries.map((e, idx) => `
+        <div class="lb-row">
+          <span><strong>#${idx + 1}</strong> ${escapeHtml(e.name)} ${e.isYou ? "<span class='badge'>You</span>" : ""}</span>
+          <span style="font-weight:700;">${e.rating} ELO</span>
+        </div>
+      `).join("");
+    }
+
+    function recordMatchOutcome(result) {
+      // result: "win" | "loss" | "draw"
+      const mult = state.difficulty === "hard" ? 1.5 : state.difficulty === "medium" ? 1.0 : 0.7;
+      let delta = 0;
+      if (result === "win") delta = Math.round(18 * mult);
+      else if (result === "loss") delta = -12;
+      else delta = 3;
+
+      state.rating = Math.max(100, state.rating + delta);
+      localStorage.setItem("mh_rating", String(state.rating));
+      syncLeaderboard();
+
+      state.matchesSinceInterstitial++;
+      if (!state.isAdFree && state.matchesSinceInterstitial >= 2) {
+        state.matchesSinceInterstitial = 0;
+        showAdOverlay("INTERSTITIAL AD", "Match complete — loading next round...", null);
+      }
+    }
+
+    // --- MONETIZATION ($2.99 REMOVE ADS + AD HOOKS) ---
+    function applyAdFreeState() {
+      document.getElementById("bannerAdBar").classList.toggle("hidden", state.isAdFree);
+      document.getElementById("removeAdsBtn").textContent = state.isAdFree ? "Ad-Free ✓" : "No Ads $2.99";
+      if (state.isAdFree) {
+        document.getElementById("removeAdsBtn").className = "btn btn-success";
+      }
+    }
+
+    function openRemoveAdsModal() {
+      if (state.isAdFree) return;
+      document.getElementById("iapModal").classList.add("open");
+    }
+
+    function purchaseRemoveAds() {
+      // In native Android build, cordova-plugin-purchase triggers Google Play Billing SKU 'com.jorjdgreat.mindhub.removeads' ($2.99)
+      if (window.CdvPurchase && window.CdvPurchase.store) {
+        const product = window.CdvPurchase.store.get("com.jorjdgreat.mindhub.removeads");
+        if (product) {
+          product.getOffer()?.order();
+          closeModal("iapModal");
+          return;
+        }
+      }
+      state.isAdFree = true;
+      localStorage.setItem("mh_ad_free", "1");
+      applyAdFreeState();
+      closeModal("iapModal");
+    }
+
+    function triggerRewardedHint() {
+      showAdOverlay("REWARDED AD", "Watch short ad to highlight a smart move", () => {
+        state.hintSq = findSuggestedMoveIndex();
+        renderBoard();
+      });
+    }
+
+    let adCountdownInterval = null;
+    function showAdOverlay(typeLabel, headline, onComplete) {
+      state.pendingRewardCallback = onComplete;
+      document.getElementById("adTypeLabel").textContent = typeLabel;
+      document.getElementById("adHeadline").textContent = headline;
+      const btn = document.getElementById("closeAdBtn");
+      const timerTxt = document.getElementById("adTimerText");
+      let secs = 3;
+      btn.disabled = true;
+      btn.textContent = `Please wait (${secs}s)`;
+      timerTxt.textContent = `Reward/continue unlocks in ${secs} seconds...`;
+      document.getElementById("adModal").classList.add("open");
+
+      clearInterval(adCountdownInterval);
+      adCountdownInterval = setInterval(() => {
+        secs--;
+        if (secs > 0) {
+          btn.textContent = `Please wait (${secs}s)`;
+          timerTxt.textContent = `Reward/continue unlocks in ${secs} seconds...`;
+        } else {
+          clearInterval(adCountdownInterval);
+          btn.disabled = false;
+          btn.textContent = "Continue";
+          timerTxt.textContent = "Ready!";
+        }
+      }, 1000);
+    }
+
+    function finishAdOverlay() {
+      document.getElementById("adModal").classList.remove("open");
+      if (typeof state.pendingRewardCallback === "function") {
+        const cb = state.pendingRewardCallback;
+        state.pendingRewardCallback = null;
+        cb();
+      }
+    }
+
+    // --- GAMES ENGINE (Chess, Checkers, Reversi, Connect 4) ---
+    const GAME_META = {
+      chess: { name: "Chess", icon: "♟️" },
+      checkers: { name: "Checkers", icon: "⭕" },
+      reversi: { name: "Reversi", icon: "⚫" },
+      connect4: { name: "Connect 4", icon: "🔴" }
+    };
+
+    let gameModel = null;
+
+    function startGame(type) {
+      state.currentGame = type;
+      document.getElementById("hubView").classList.add("hidden");
+      document.getElementById("gameView").classList.remove("hidden");
+      document.getElementById("activeGameTitle").textContent = `${GAME_META[type].icon} ${GAME_META[type].name}`;
+      document.getElementById("aiDiffTag").textContent = state.difficulty.toUpperCase();
+      restartCurrentGame();
+    }
+
+    function returnToHub() {
+      document.getElementById("gameView").classList.add("hidden");
+      document.getElementById("hubView").classList.remove("hidden");
+    }
+
+    function restartCurrentGame() {
+      state.hintSq = null;
+      const t = state.currentGame;
+      if (t === "chess") initChess();
+      else if (t === "checkers") initCheckers();
+      else if (t === "reversi") initReversi();
+      else if (t === "connect4") initConnect4();
+      renderBoard();
+    }
+
+    // 1) CHESS (Simplified tactical chess with check/capture & AI)
+    const PIECE_GLYPHS = {
+      wK: "♔", wQ: "♕", wR: "♖", wB: "♗", wN: "♘", wP: "♙",
+      bK: "♚", bQ: "♛", bR: "♜", bB: "♝", bN: "♞", bP: "♟"
+    };
+    const PIECE_VAL = { K: 1000, Q: 9, R: 5, B: 3, N: 3, P: 1 };
+
+    function initChess() {
+      const back = ["R", "N", "B", "Q", "K", "B", "N", "R"];
+      const board = Array(64).fill(null);
+      for (let c = 0; c < 8; c++) {
+        board[c] = "b" + back[c];
+        board[8 + c] = "bP";
+        board[48 + c] = "wP";
+        board[56 + c] = "w" + back[c];
+      }
+      gameModel = { board, selected: null, turn: "w", over: false };
+      setStatus("Your turn (White)");
+    }
+
+    function getChessMoves(board, idx, color) {
+      const piece = board[idx];
+      if (!piece || piece[0] !== color) return [];
+      const type = piece[1];
+      const r = Math.floor(idx / 8), c = idx % 8;
+      const enemy = color === "w" ? "b" : "w";
+      const moves = [];
+
+      const addIfValid = (nr, nc) => {
+        if (nr < 0 || nr > 7 || nc < 0 || nc > 7) return false;
+        const ni = nr * 8 + nc;
+        const target = board[ni];
+        if (!target) { moves.push(ni); return true; }
+        if (target[0] === enemy) { moves.push(ni); }
+        return false;
+      };
+
+      if (type === "P") {
+        const dir = color === "w" ? -1 : 1;
+        const startRow = color === "w" ? 6 : 1;
+        if (r + dir >= 0 && r + dir < 8 && !board[(r + dir) * 8 + c]) {
+          moves.push((r + dir) * 8 + c);
+          if (r === startRow && !board[(r + 2 * dir) * 8 + c]) {
+            moves.push((r + 2 * dir) * 8 + c);
+          }
+        }
+        for (const dc of [-1, 1]) {
+          const nc = c + dc, nr = r + dir;
+          if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+            const t = board[nr * 8 + nc];
+            if (t && t[0] === enemy) moves.push(nr * 8 + nc);
+          }
+        }
+      } else if (type === "N") {
+        for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+          addIfValid(r + dr, c + dc);
+        }
+      } else if (type === "K") {
+        for (const [dr, dc] of [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]) {
+          addIfValid(r + dr, c + dc);
+        }
+      } else {
+        const dirs = [];
+        if (type === "R" || type === "Q") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+        if (type === "B" || type === "Q") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+        for (const [dr, dc] of dirs) {
+          let nr = r + dr, nc = c + dc;
+          while (addIfValid(nr, nc)) { nr += dr; nc += dc; }
+        }
+      }
+      return moves;
+    }
+
+    function applyChessMove(from, to) {
+      const captured = gameModel.board[to];
+      gameModel.board[to] = gameModel.board[from];
+      gameModel.board[from] = null;
+      // Auto-queen promotion
+      if (gameModel.board[to] === "wP" && Math.floor(to / 8) === 0) gameModel.board[to] = "wQ";
+      if (gameModel.board[to] === "bP" && Math.floor(to / 8) === 7) gameModel.board[to] = "bQ";
+      state.hintSq = null;
+
+      if (captured && captured[1] === "K") {
+        gameModel.over = true;
+        const won = captured[0] === "b";
+        setStatus(won ? "🎉 You captured Black's King! +Rating" : "AI captured your King!");
+        recordMatchOutcome(won ? "win" : "loss");
+        return true;
+      }
+      return false;
+    }
+
+    function aiChessMove() {
+      const candidates = [];
+      for (let i = 0; i < 64; i++) {
+        if (gameModel.board[i] && gameModel.board[i][0] === "b") {
+          for (const m of getChessMoves(gameModel.board, i, "b")) {
+            const target = gameModel.board[m];
+            const score = target ? PIECE_VAL[target[1]] * 10 : Math.random() * 1.5;
+            candidates.push({ from: i, to: m, score });
+          }
+        }
+      }
+      if (!candidates.length) {
+        gameModel.over = true;
+        setStatus("🎉 AI has no legal moves — You win!");
+        recordMatchOutcome("win");
+        return;
+      }
+      candidates.sort((a, b) => b.score - a.score);
+      const pick = state.difficulty === "easy"
+        ? candidates[Math.floor(Math.random() * candidates.length)]
+        : candidates[0];
+      const ended = applyChessMove(pick.from, pick.to);
+      if (!ended) {
+        gameModel.turn = "w";
+        setStatus("Your turn (White)");
+      }
+    }
+
+   // 2) CHECKERS (8x8)
+    function initCheckers() {
+      const board = Array(64).fill(null);
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if ((r + c) % 2 === 1) {
+            if (r < 3) board[r * 8 + c] = { p: "b", k: false };
+            else if (r > 4) board[r * 8 + c] = { p: "w", k: false };
+          }
+        }
+      }
+      gameModel = { board, selected: null, turn: "w", over: false };
+      setStatus("Your turn (Red/White pieces at bottom)");
+    }
+
+    function getCheckersMoves(board, idx) {
+      const cell = board[idx];
+      if (!cell) return [];
+      const r = Math.floor(idx / 8), c = idx % 8;
+      const dirs = cell.k ? [[-1,-1],[-1,1],[1,-1],[1,1]]
+        : (cell.p === "w" ? [[-1,-1],[-1,1]] : [[1,-1],[1,1]]);
+      const moves = [];
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+          const ni = nr * 8 + nc;
+          if (!board[ni]) moves.push({ to: ni, jump: null });
+          else if (board[ni].p !== cell.p) {
+            const jr = r + 2 * dr, jc = c + 2 * dc;
+            if (jr >= 0 && jr < 8 && jc >= 0 && jc < 8 && !board[jr * 8 + jc]) {
+              moves.push({ to: jr * 8 + jc, jump: ni });
+            }
+          }
+        }
+      }
+      return moves;
+    }
+
+    function finishCheckersTurnCheck() {
+      let wCount = 0, bCount = 0;
+      for (const x of gameModel.board) {
+        if (x?.p === "w") wCount++;
+        if (x?.p === "b") bCount++;
+      }
+      if (bCount === 0) {
+        gameModel.over = true;
+        setStatus("🎉 You cleared all AI pieces! +Rating");
+        recordMatchOutcome("win");
+        return true;
+      }
+      if (wCount === 0) {
+        gameModel.over = true;
+        setStatus("AI won this Checkers match.");
+        recordMatchOutcome("loss");
+        return true;
+      }
+return false;
+    }
+
+    function aiCheckersMove() {
+      const opts = [];
+      for (let i = 0; i < 64; i++) {
+        if (gameModel.board[i]?.p === "b") {
+          for (const m of getCheckersMoves(gameModel.board, i)) {
+            opts.push({ from: i, ...m, score: m.jump ? 10 : Math.random() * 2 });
+          }
+        }
+      }
+      if (!opts.length) {
+        gameModel.over = true;
+        setStatus("🎉 AI has no moves — You win!");
+        recordMatchOutcome("win");
+        return;
+      }
+      opts.sort((a, b) => b.score - a.score);
+      const chosen = state.difficulty === "easy" ? opts[Math.floor(Math.random() * opts.length)] : opts[0];
+      const piece = gameModel.board[chosen.from];
+      gameModel.board[chosen.to] = piece;
+      gameModel.board[chosen.from] = null;
+      if (chosen.jump !== null) gameModel.board[chosen.jump] = null;
+      if (Math.floor(chosen.to / 8) === 7) piece.k = true;
+      state.hintSq = null;
+
+      if (!finishCheckersTurnCheck()) {
+        gameModel.turn = "w";
+        setStatus("Your turn");
+      }
+    }
+
+    // 3) REVERSI (Othello)
+    function initReversi() {
+      const board = Array(64).fill(0); // 1 = Black (Player), 2 = White (AI)
+      board[27] = 2; board[28] = 1;
+      board[35] = 1; board[36] = 2;
+      gameModel = { board, turn: 1, over: false };
+      setStatus("Your turn (Black discs)");
+    }
+
+    const DIRS8 = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+    function getReversiFlips(board, idx, player) {
+      if (board[idx] !== 0) return [];
+      const opp = player === 1 ? 2 : 1;
+      const r = Math.floor(idx / 8), c = idx % 8;
+      const flips = [];
+      for (const [dr, dc] of DIRS8) {
+        let nr = r + dr, nc = c + dc;
+        const line = [];
+        while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr * 8 + nc] === opp) {
+          line.push(nr * 8 + nc);
+          nr += dr; nc += dc;
+        }
+        if (line.length > 0 && nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr * 8 + nc] === player) {
+          flips.push(...line);
+        }
+      }
+      return flips;
+    }
+
+    function placeReversi(idx, player) {
+      const flips = getReversiFlips(gameModel.board, idx, player);
+      if (!flips.length) return false;
+      gameModel.board[idx] = player;
+      for (const f of flips) gameModel.board[f] = player;
+      state.hintSq = null;
+      return true;
+    }
+
+    function checkReversiEnd() {
+      const pMoves = [];
+      const aMoves = [];
+      for (let i = 0; i < 64; i++) {
+        if (getReversiFlips(gameModel.board, i, 1).length) pMoves.push(i);
+        if (getReversiFlips(gameModel.board, i, 2).length) aMoves.push(i);
+      }
+      if (!pMoves.length && !aMoves.length) {
+        const b1 = gameModel.board.filter(x => x === 1).length;
+        const b2 = gameModel.board.filter(x => x === 2).length;
+        gameModel.over = true;
+        if (b1 > b2) { setStatus(`🎉 You win ${b1}–${b2}!`); recordMatchOutcome("win"); }
+        else if (b2 > b1) { setStatus(`AI wins ${b2}–${b1}.`); recordMatchOutcome("loss"); }
+        else { setStatus(`Draw ${b1}–${b2}!`); recordMatchOutcome("draw"); }
+        return true;
+      }
+      return false;
+    }
+
+    function aiReversiMove() {
+      const moves = [];
+      for (let i = 0; i < 64; i++) {
+        const flips = getReversiFlips(gameModel.board, i, 2);
+        if (flips.length) {
+          const isCorner = [0, 7, 56, 63].includes(i);
+          moves.push({ idx: i, score: flips.length + (isCorner ? 20 : 0) });
+        }
+      }
+      if (moves.length) {
+        moves.sort((a, b) => b.score - a.score);
+        const pick = state.difficulty === "easy" ? moves[Math.floor(Math.random() * moves.length)] : moves[0];
+        placeReversi(pick.idx, 2);
+      }
+      if (!checkReversiEnd()) {
+        gameModel.turn = 1;
+        setStatus("Your turn (Black)");
+      }
+    }
+
+    // 4) CONNECT 4 (7 cols x 6 rows)
+    function initConnect4() {
+      gameModel = { grid: Array.from({ length: 6 }, () => Array(7).fill(0)), turn: 1, over: false };
+      setStatus("Your turn (Red) — tap a column");
+    }
+
+    function dropC4(col, player) {
+      for (let r = 5; r >= 0; r--) {
+        if (gameModel.grid[r][col] === 0) {
+          gameModel.grid[r][col] = player;
+          return r;
+        }
+      }
+      return -1;
+    }
+
+    function checkC4Win(grid, player) {
+      for (let r = 0; r < 6; r++) {
+        for (let c = 0; c < 7; c++) {
+          if (grid[r][c] !== player) continue;
+          for (const [dr, dc] of [[0,1],[1,0],[1,1],[1,-1]]) {
+            let count = 1;
+            for (let k = 1; k < 4; k++) {
+              const nr = r + dr * k, nc = c + dc * k;
+              if (nr >= 0 && nr < 6 && nc >= 0 && nc < 7 && grid[nr][nc] === player) count++;
+              else break;
+            }
+            if (count >= 4) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function aiConnect4Move() {
+      const validCols = [];
+      for (let c = 0; c < 7; c++) if (gameModel.grid[0][c] === 0) validCols.push(c);
+      if (!validCols.length) {
+        gameModel.over = true;
+        setStatus("Board full — Draw!");
+        recordMatchOutcome("draw");
+        return;
+      }
+      let chosen = validCols[Math.floor(Math.random() * validCols.length)];
+      if (state.difficulty !== "easy") {
+        // Check immediate AI win
+        for (const c of validCols) {
+          const r = dropC4(c, 2);
+          const win = checkC4Win(gameModel.grid, 2);
+          gameModel.grid[r][c] = 0;
+          if (win) { chosen = c; break; }
+        }
+      }
+      dropC4(chosen, 2);
+      state.hintSq = null;
+      if (checkC4Win(gameModel.grid, 2)) {
+        gameModel.over = true;
+        setStatus("AI connected 4! Try again.");
+        recordMatchOutcome("loss");
+        return;
+      }
+      gameModel.turn = 1;
+      setStatus("Your turn (Red)");
+    }
+
+    // --- RENDERING & INTERACTION ---
+    function findSuggestedMoveIndex() {
+      const t = state.currentGame;
+      if (t === "chess") {
+        for (let i = 0; i < 64; i++) {
+          const m = getChessMoves(gameModel.board, i, "w");
+          if (m.length) return m[0];
+        }
+      } else if (t === "checkers") {
+        for (let i = 0; i < 64; i++) {
+          if (gameModel.board[i]?.p === "w") {
+            const m = getCheckersMoves(gameModel.board, i);
+            if (m.length) return m[0].to;
+          }
+        }
+      } else if (t === "reversi") {
+        for (let i = 0; i < 64; i++) {
+          if (getReversiFlips(gameModel.board, i, 1).length) return i;
+        }
+      } else if (t === "connect4") {
+        for (let c = 0; c < 7; c++) if (gameModel.grid[0][c] === 0) return c;
+      }
+      return null;
+    }
+
+    function renderBoard() {
+      const wrap = document.getElementById("boardContainer");
+      const t = state.currentGame;
+
+      if (t === "chess") {
+        wrap.innerHTML = `<div class="board-8" id="b8"></div>`;
+        const b8 = document.getElementById("b8");
+        for (let i = 0; i < 64; i++) {
+          const r = Math.floor(i / 8), c = i % 8;
+          const sq = document.createElement("div");
+          sq.className = `sq ${(r + c) % 2 === 0 ? "light" : "dark"}` +
+            (gameModel.selected === i ? " selected" : "") +
+            (state.hintSq === i ? " hint" : "");
+          const p = gameModel.board[i];
+          if (p) sq.textContent = PIECE_GLYPHS[p] || "";
+          sq.onclick = () => handleChessClick(i);
+          b8.appendChild(sq);
+        }
+      } else if (t === "checkers") {
+        wrap.innerHTML = `<div class="board-8" id="b8"></div>`;
+        const b8 = document.getElementById("b8");
+        for (let i = 0; i < 64; i++) {
+          const r = Math.floor(i / 8), c = i % 8;
+          const sq = document.createElement("div");
+          sq.className = `sq ${(r + c) % 2 === 0 ? "light" : "dark"}` +
+            (gameModel.selected === i ? " selected" : "") +
+            (state.hintSq === i ? " hint" : "");
+          const cell = gameModel.board[i];
+          if (cell) {
+            sq.textContent = cell.p === "w" ? (cell.k ? "👑" : "🔴") : (cell.k ? "♛" : "⚫");
+          }
+          sq.onclick = () => handleCheckersClick(i);
+          b8.appendChild(sq);
+        }
+      } else if (t === "reversi") {
+        wrap.innerHTML = `<div class="board-8" id="b8"></div>`;
+        const b8 = document.getElementById("b8");
+        for (let i = 0; i < 64; i++) {
+          const sq = document.createElement("div");
+          sq.className = "sq dark" + (state.hintSq === i ? " hint" : "");
+          const v = gameModel.board[i];
+          if (v === 1) sq.innerHTML = `<div class="disc-black"></div>`;
+          else if (v === 2) sq.innerHTML = `<div class="disc-white"></div>`;
+          sq.onclick = () => handleReversiClick(i);
+          b8.appendChild(sq);
+        }
+      } else if (t === "connect4") {
+        wrap.innerHTML = `<div class="board-c4" id="bc4"></div>`;
+        const bc4 = document.getElementById("bc4");
+        for (let r = 0; r < 6; r++) {
+          for (let c = 0; c < 7; c++) {
+            const cell = document.createElement("div");
+            cell.className = "c4-cell";
+            if (state.hintSq === c && r === 0) cell.style.outline = "2px solid #22c55e";
+            const v = gameModel.grid[r][c];
+            if (v === 1) cell.innerHTML = `<div class="c4-p1"></div>`;
+            else if (v === 2) cell.innerHTML = `<div class="c4-p2"></div>`;
+            cell.onclick = () => handleConnect4Click(c);
+            bc4.appendChild(cell);
+          }
+        }
+      }
+    }
+
+    function handleChessClick(i) {
+      if (gameModel.over || gameModel.turn !== "w") return;
+      const sel = gameModel.selected;
+      if (sel !== null) {
+        const legal = getChessMoves(gameModel.board, sel, "w");
+        if (legal.includes(i)) {
+          gameModel.selected = null;
+          const ended = applyChessMove(sel, i);
+          renderBoard();
+          if (!ended) {
+            gameModel.turn = "b";
+            setStatus("AI thinking...");
+            setTimeout(() => { aiChessMove(); renderBoard(); }, 250);
+          }
+          return;
+        }
+      }
+      if (gameModel.board[i] && gameModel.board[i][0] === "w") {
+        gameModel.selected = i;
+      } else {
+        gameModel.selected = null;
+      }
+      renderBoard();
+    }
+
+    function handleCheckersClick(i) {
+      if (gameModel.over || gameModel.turn !== "w") return;
+      const sel = gameModel.selected;
+      if (sel !== null) {
+        const legal = getCheckersMoves(gameModel.board, sel);
+        const match = legal.find(m => m.to === i);
+        if (match) {
+          const piece = gameModel.board[sel];
+          gameModel.board[i] = piece;
+          gameModel.board[sel] = null;
+          if (match.jump !== null) gameModel.board[match.jump] = null;
+          if (Math.floor(i / 8) === 0) piece.k = true;
+          gameModel.selected = null;
+          state.hintSq = null;
+          renderBoard();
+          if (!finishCheckersTurnCheck()) {
+            gameModel.turn = "b";
+            setStatus("AI thinking...");
+            setTimeout(() => { aiCheckersMove(); renderBoard(); }, 250);
+          }
+          return;
+        }
+      }
+      if (gameModel.board[i]?.p === "w") gameModel.selected = i;
+      else gameModel.selected = null;
+      renderBoard();
+    }
+
+    function handleReversiClick(i) {
+      if (gameModel.over || gameModel.turn !== 1) return;
+      if (!placeReversi(i, 1)) return;
+      renderBoard();
+      if (!checkReversiEnd()) {
+        gameModel.turn = 2;
+        setStatus("AI thinking...");
+        setTimeout(() => { aiReversiMove(); renderBoard(); }, 250);
+      }
+    }
+
+    function handleConnect4Click(col) {
+      if (gameModel.over || gameModel.turn !== 1) return;
+      if (dropC4(col, 1) === -1) return;
+      state.hintSq = null;
+      renderBoard();
+      if (checkC4Win(gameModel.grid, 1)) {
+        gameModel.over = true;
+        setStatus("🎉 You connected 4! +Rating");
+        recordMatchOutcome("win");
+        return;
+      }
+      gameModel.turn = 2;
+      setStatus("AI thinking...");
+      setTimeout(() => { aiConnect4Move(); renderBoard(); }, 250);
+    }
+
+    function setStatus(msg) {
+      document.getElementById("statusText").textContent = msg;
+    }
+
+    function openLeaderboard() {
+      document.getElementById("playerNameInput").value = state.playerName;
+      syncLeaderboard();
+      document.getElementById("lbModal").classList.add("open");
+    }
+
+    function savePlayerName() {
+      const val = document.getElementById("playerNameInput").value.trim();
+      if (val) {
+        state.playerName = val.slice(0, 20);
+        localStorage.setItem("mh_player_name", state.playerName);
+        syncLeaderboard();
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    // Boot
+    applyAdFreeState();
+    syncLeaderboard();
+  </script>
+</body>
+</html>
